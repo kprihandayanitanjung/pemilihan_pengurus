@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Voting Koperasi Online</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div id="modeBanner" class="mode-banner mode-demo">
+    <span id="modeBannerText">Memuat status pemilihan...</span>
+  </div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">K</div>
+        <div>
+          <h1 id="coopTitle">Koperasi Online</h1>
+          <p id="stageSubtitle">Pemilihan Pengurus & Badan Pengawas (4 Tahap)</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs">
+        <button class="nav-btn active" data-tab="voter">Bilik Suara & Registrasi</button>
+        <button class="nav-btn" data-tab="monitor">Monitor Hasil Real-Time</button>
+        <button class="nav-btn" data-tab="admin">Panel Admin</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="status-strip card">
+      <div class="status-item">
+        <span class="label">Tahap Aktif</span>
+        <strong id="stripStage">-</strong>
+      </div>
+      <div class="status-item">
+        <span class="label">Status</span>
+        <span id="stripStatus" class="badge badge-neutral">-</span>
+      </div>
+      <div class="status-item">
+        <span class="label">Sisa Waktu Memilih</span>
+        <strong id="stripTimer" class="timer-display">05:00</strong>
+      </div>
+      <div class="status-item">
+        <span class="label">Pintu Masuk (Gate)</span>
+        <div class="gate-selector-wrap">
+          <select id="gateSelect" class="select-sm"></select>
+          <span id="gatePing" class="dot-online" title="Koneksi Aktif"></span>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-voter" class="tab-panel active">
+      <div id="voterAuthCard" class="card">
+        <div class="card-header-flex">
+          <div>
+            <h2>Registrasi Kesiapan Pemilih</h2>
+            <p class="muted">Setiap anggota wajib registrasi. 1 perangkat hanya dapat digunakan oleh 1 anggota dan 1 suara per tahap.</p>
+          </div>
+          <div class="device-pill">
+            ID Perangkat: <code id="displayDeviceId">-</code>
+          </div>
+        </div>
+
+        <form id="formRegResmi" class="reg-form hidden">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Nomor Anggota Koperasi</label>
+              <input type="text" id="regResmiMemberId" placeholder="Contoh: 001 atau A-001" required />
+            </div>
+            <div class="form-group align-end">
+              <button type="submit" class="btn btn-primary">Registrasi & Kunci Perangkat</button>
+            </div>
+          </div>
+        </form>
+
+        <form id="formRegDemo" class="reg-form hidden">
+          <div class="alert alert-warning">
+            <strong>Simulasi Acara Luring (Demo):</strong> Peserta yang hadir di ruangan dapat langsung mendaftar di bawah ini untuk mencoba alur pemilihan sebelum acara inti.
+          </div>
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label>Nama Lengkap Peserta</label>
+              <input type="text" id="regDemoNama" placeholder="Nama Anda" required />
+            </div>
+            <div class="form-group">
+              <label>No. Anggota / Absen (Opsional)</label>
+              <input type="text" id="regDemoId" placeholder="Kosongkan untuk otomatis" />
+            </div>
+            <div class="form-group">
+              <label>Kode Acara Luring (Lihat Layar)</label>
+              <input type="text" id="regDemoCode" placeholder="Contoh: LURING2026" required />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-warning">Daftar Simulasi Luring</button>
+        </form>
+
+        <div id="voterProfileBox" class="profile-box hidden">
+          <div class="profile-info">
+            <span class="badge badge-success">TERDAFTAR & SIAP MEMILIH</span>
+            <h3 id="profName">-</h3>
+            <p class="muted">ID: <strong id="profId">-</strong> • Unit/Kelompok: <span id="profUnit">-</span></p>
+          </div>
+          <div class="profile-actions">
+            <button id="btnSwitchAccount" class="btn btn-outline btn-sm">Cek Ulang Status</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ballotSection" class="hidden">
+        <div id="stateWaiting" class="card center-box hidden">
+          <div class="icon-big">⏳</div>
+          <h2 id="waitingTitle">Menunggu Tahap Pemilihan Dibuka</h2>
+          <p class="muted" id="waitingDesc">Anda sudah terdaftar sebagai pemilih. Bilik suara akan otomatis menampilkan foto & nama calon saat panitia memulai hitungan waktu 5 menit.</p>
+        </div>
+
+        <div id="stateVoting" class="hidden">
+          <div class="voting-header card">
+            <div>
+              <h2 id="votingStageTitle">Tahap Pemilihan</h2>
+              <p class="muted" id="votingInstruction">Pilih salah satu calon di bawah ini dalam waktu 5 menit.</p>
+            </div>
+            <div class="countdown-box">
+              <span>Sisa Waktu</span>
+              <strong id="ballotCountdown">05:00</strong>
+            </div>
+          </div>
+
+          <div id="alreadyVotedBanner" class="alert alert-success hidden">
+            <strong>Suara Anda untuk tahap ini telah tercatat!</strong> Hasil penghitungan suara akan ditampilkan secara real-time di layar ini tepat setelah waktu 5 menit berakhir.
+          </div>
+
+          <div id="candidateBallotGrid" class="candidate-grid"></div>
+        </div>
+
+        <div id="stateCounting" class="card hidden">
+          <div class="card-header-flex">
+            <div>
+              <span class="badge badge-live">● PENGHITUNGAN REAL-TIME</span>
+              <h2 id="countingTitle">Hasil Perhitungan Suara</h2>
+              <p class="muted">Waktu pemilihan 5 menit telah berakhir. Berikut hasil perhitungan suara secara real-time.</p>
+            </div>
+            <div class="tally-summary">
+              Total Suara Masuk: <strong id="countingTotalVotes">0</strong>
+            </div>
+          </div>
+          <div id="voterLiveResultsList" class="live-results-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-monitor" class="tab-panel">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Total Anggota Tetap</span>
+          <strong class="kpi-value" id="monTotalMembers">0</strong>
+        </div>
+        <div class="kpi-card kpi-teal">
+          <span class="kpi-label">Anggota Registrasi (Siap)</span>
+          <strong class="kpi-value" id="monRegistered">0</strong>
+          <span class="kpi-sub" id="monRegPct">0%</span>
+        </div>
+        <div class="kpi-card kpi-amber">
+          <span class="kpi-label">Sudah Memilih (Tahap Ini)</span>
+          <strong class="kpi-value" id="monVoted">0</strong>
+          <span class="kpi-sub" id="monVotePct">0% dari pendaftar</span>
+        </div>
+        <div class="kpi-card kpi-dark">
+          <span class="kpi-label">Sisa Waktu Tahap Ini</span>
+          <strong class="kpi-value" id="monTimer">05:00</strong>
+          <span class="kpi-sub" id="monStageBadge">-</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-flex">
+          <div>
+            <h2>Perolehan Suara Real-Time — <span id="monStageTitle">Tahap Pemilihan</span></h2>
+            <p class="muted" id="monStageHint">Menampilkan foto calon dan perhitungan suara langsung.</p>
+          </div>
+          <button id="btnFullscreenMonitor" class="btn btn-outline btn-sm">Mode Layar Penuh</button>
+        </div>
+        <div id="monitorCandidatesGrid" class="monitor-grid"></div>
+      </div>
+
+      <div class="card">
+        <h3>Susunan Pengurus & Badan Pengawas Terpilih</h3>
+        <div id="electedSummaryGrid" class="elected-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-flex">
+          <div>
+            <h3>Pantauan Anggota Registrasi & Pemberi Suara</h3>
+            <p class="muted">Menampilkan kesiapan dan partisipasi anggota (pilihan suara tetap rahasia).</p>
+          </div>
+          <div class="roster-filters">
+            <input type="text" id="rosterSearch" placeholder="Cari nama / ID anggota..." class="input-sm" />
+            <select id="rosterFilter" class="select-sm">
+              <option value="ALL">Semua Anggota</option>
+              <option value="REG">Sudah Registrasi</option>
+              <option value="VOTED">Sudah Memilih</option>
+              <option value="NOT_VOTED">Terdaftar Belum Memilih</option>
+            </select>
+            <button id="btnRefreshRoster" class="btn btn-outline btn-sm">Refresh Daftar</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No. Anggota</th>
+                <th>Nama Anggota</th>
+                <th>Unit/Kelompok</th>
+                <th>Status Registrasi</th>
+                <th>Status Memilih (Tahap Aktif)</th>
+              </tr>
+            </thead>
+            <tbody id="rosterTableBody">
+              <tr><td colspan="5" class="center muted">Klik Refresh atau buka tab ini untuk memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-admin" class="tab-panel">
+      <div id="adminLoginCard" class="card center-box" style="max-width:440px;margin:2rem auto;">
+        <h2>Akses Panel Admin Panitia</h2>
+        <p class="muted">Masukkan PIN Admin untuk mengelola data anggota, calon, dan jalannya 4 tahap pemilihan.</p>
+        <form id="formAdminLogin" style="width:100%;margin-top:1rem;">
+          <div class="form-group">
+            <input type="password" id="adminPinInput" placeholder="Masukkan PIN Admin (Default: 123456)" required />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Masuk Panel Admin</button>
+        </form>
+      </div>
+
+      <div id="adminDashboard" class="hidden">
+        <div class="card">
+          <div class="card-header-flex">
+            <h2>1. Kontrol Tahapan & Mode Acara</h2>
+            <button id="btnAdminLogout" class="btn btn-outline btn-sm">Kunci Panel Admin</button>
+          </div>
+
+          <div class="admin-grid-2">
+            <div class="subcard">
+              <h4>Mode Pemilihan & Pengaturan Umum</h4>
+              <form id="formAdminConfig">
+                <div class="form-group">
+                  <label>Nama Koperasi</label>
+                  <input type="text" id="admCoopName" required />
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Mode Aplikasi</label>
+                    <select id="admMode">
+                      <option value="DEMO">DEMO (Simulasi Acara Luring)</option>
+                      <option value="RESMI">RESMI (Pemilihan Utama 450 Anggota)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Durasi Voting (Detik)</label>
+                    <input type="number" id="admDuration" value="300" min="30" max="1800" />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Kode Masuk Acara Luring (Mode Demo)</label>
+                    <input type="text" id="admLuringCode" placeholder="LURING2026" />
+                  </div>
+                  <div class="form-group">
+                    <label>Ubah PIN Admin (Opsional)</label>
+                    <input type="password" id="admNewPin" placeholder="Kosongkan jika tetap" />
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Simpan Pengaturan</button>
+              </form>
+            </div>
+
+            <div class="subcard">
+              <h4>Kontrol Tahap Aktif (4 Tahapan)</h4>
+              <div class="form-group">
+                <label>Pilih Tahapan</label>
+                <select id="admStageSelect">
+                  <option value="0">0. Registrasi Peserta (Sebelum Pemilihan)</option>
+                  <option value="1">1. Tahap 1 — Ketua Pengurus</option>
+                  <option value="2">2. Tahap 2 — Sekretaris Pengurus</option>
+                  <option value="3">3. Tahap 3 — Bendahara Pengurus</option>
+                  <option value="4">4. Tahap 4 — Badan Pengawas (1x Pilih -> Top 3)</option>
+                </select>
+              </div>
+              <div class="btn-group-wrap">
+                <button type="button" class="btn btn-outline btn-sm" onclick="adminSetStage('REGISTRATION')">Buka Registrasi</button>
+                <button type="button" class="btn btn-success btn-sm" onclick="adminSetStage('VOTING')">▶ Mulai Voting (5 Menit)</button>
+                <button type="button" class="btn btn-warning btn-sm" onclick="adminSetStage('COUNTING')">⏹ Selesaikan & Hitung Real-Time</button>
+              </div>
+
+              <hr class="divider" />
+              <h4>Penetapan Pemenang Tahap Ini</h4>
+              <p class="muted small">Jika calon ditetapkan sebagai pemenang tahap 1/2/3, foto & namanya otomatis hilang dari tahap berikutnya.</p>
+              <div id="admWinnerControlArea">
+                <div class="form-row">
+                  <select id="admWinnerSelect" class="select-sm"></select>
+                  <button type="button" id="btnSetWinner" class="btn btn-primary btn-sm">Tetapkan Pemenang</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>2. Input Data Calon Pengurus & Badan Pengawas</h2>
+          <form id="formAddCandidate" class="subcard">
+            <input type="hidden" id="candEditId" />
+            <div class="form-grid-3">
+              <div class="form-group">
+                <label>Nomor Urut</label>
+                <input type="number" id="candNo" min="1" required />
+              </div>
+              <div class="form-group">
+                <label>Nama Lengkap Calon</label>
+                <input type="text" id="candName" required placeholder="Contoh: Drs. Ahmad Fauzi" />
+              </div>
+              <div class="form-group">
+                <label>Kategori Pemilihan</label>
+                <select id="candCategory">
+                  <option value="PENGURUS">Pengurus (Ketua/Sekretaris/Bendahara)</option>
+                  <option value="BP">Badan Pengawas (BP)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label>Upload Foto Calon (Otomatis dikompres) atau Paste URL Foto</label>
+                <input type="file" id="candPhotoFile" accept="image/*" />
+                <input type="text" id="candPhotoUrl" placeholder="Atau tempel URL foto / link Google Drive..." style="margin-top:6px;" />
+              </div>
+              <div class="form-group">
+                <label>Visi / Keterangan Singkat</label>
+                <textarea id="candVisi" rows="2" placeholder="Visi misi atau jabatan saat ini..."></textarea>
+              </div>
+            </div>
+            <div class="form-row">
+              <button type="submit" class="btn btn-primary btn-sm">Simpan Data Calon</button>
+              <button type="button" id="btnCancelEditCand" class="btn btn-outline btn-sm hidden">Batal Edit</button>
+            </div>
+          </form>
+
+          <div class="table-wrap" style="margin-top:1rem;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Foto</th>
+                  <th>No</th>
+                  <th>Nama Calon</th>
+                  <th>Kategori</th>
+                  <th>Status Terpilih</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="adminCandidatesBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>3. Data Pemilih Tetap (450 Anggota) & Alat Reset</h2>
+          <div class="admin-grid-2">
+            <div class="subcard">
+              <h4>Import Massal Data Anggota (CSV / Copy dari Excel)</h4>
+              <p class="muted small">Format tiap baris: <code>No_Anggota, Nama_Lengkap, Unit_Kerja</code> (pisahkan dengan koma atau Tab).</p>
+              <textarea id="admImportText" rows="6" placeholder="001,Budi Santoso,Unit Simpan Pinjam&#10;002,Siti Aminah,Unit Konsumsi&#10;003,Hendra Wijaya,Anggota Umum"></textarea>
+              <div class="form-row" style="margin-top:8px;">
+                <label class="checkbox-inline"><input type="checkbox" id="admReplaceAll" checked /> Timpa seluruh daftar anggota lama</label>
+                <button type="button" id="btnImportMembers" class="btn btn-primary btn-sm">Upload ke Database</button>
+                <button type="button" id="btnGenerateSample450" class="btn btn-outline btn-sm">Isi Contoh 10 Anggota</button>
+              </div>
+            </div>
+
+            <div class="subcard">
+              <h4>Reset Darurat & Manajemen Data</h4>
+              <div class="form-group">
+                <label>Reset Kunci Perangkat (Jika anggota ganti HP darurat)</label>
+                <div class="form-row">
+                  <input type="text" id="admResetDeviceMemberId" placeholder="Masukkan No. Anggota" />
+                  <button type="button" id="btnResetDevice" class="btn btn-warning btn-sm">Reset Perangkat</button>
+                </div>
+              </div>
+              <hr class="divider" />
+              <div class="btn-group-wrap">
+                <button type="button" id="btnResetDemo" class="btn btn-warning btn-sm">Bersihkan Semua Data DEMO</button>
+                <button type="button" id="btnResetOfficial" class="btn btn-danger btn-sm">Reset Suara & Registrasi RESMI</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="voteModal" class="modal hidden">
+    <div class="modal-content">
+      <h3>Konfirmasi Pilihan Anda</h3>
+      <div class="modal-cand-preview">
+        <img id="modalCandImg" src="" alt="Calon" />
+        <div>
+          <span class="badge badge-neutral" id="modalCandNo">No. 1</span>
+          <h4 id="modalCandName">Nama Calon</h4>
+        </div>
+      </div>
+      <p class="muted">Pastikan pilihan Anda sudah benar. Anda hanya dapat memilih <strong>1 kali</strong> pada tahap ini.</p>
+      <div class="modal-actions">
+        <button id="btnCancelVote" class="btn btn-outline">Batal</button>
+        <button id="btnConfirmVote" class="btn btn-primary">Ya, Kirim Suara Saya</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
